@@ -25,7 +25,7 @@ jobs:
           APITUBE_API_KEY: ${{ secrets.APITUBE_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/ai_updates.py
-      - name: Commit and push (Amplify deploys on push)
+      - name: Commit and push
         run: |
           git config user.name "ai-updates-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -33,3 +33,23 @@ jobs:
           git diff --cached --quiet && echo "No changes" && exit 0
           git commit -m "AI updates: $(date -u +%F)"
           git push
+      - name: Deploy site to Amplify
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ap-southeast-2
+          APP_ID: d3psn4doze6nn1
+          BRANCH: main
+        run: |
+          cd site && zip -qr ../site.zip . && cd ..
+          read JOB URL < <(aws amplify create-deployment --app-id $APP_ID --branch-name $BRANCH --query '[jobId,zipUploadUrl]' --output text)
+          curl -sf -X PUT -H "Content-Type: application/zip" --data-binary @site.zip "$URL"
+          aws amplify start-deployment --app-id $APP_ID --branch-name $BRANCH --job-id $JOB
+          for i in $(seq 1 30); do
+            S=$(aws amplify get-job --app-id $APP_ID --branch-name $BRANCH --job-id $JOB --query 'job.summary.status' --output text)
+            echo "Job $JOB: $S"
+            [ "$S" = SUCCEED ] && exit 0
+            [ "$S" = FAILED ] || [ "$S" = CANCELLED ] && exit 1
+            sleep 10
+          done
+          exit 1
