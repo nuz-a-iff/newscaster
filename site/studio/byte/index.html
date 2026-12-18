@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BYTE.EXE: Match-3 Puzzle Game | Nauf Networks</title>
+<meta name="description" content="BYTE.EXE is a free browser match-3 puzzle by Nauf Networks. Crack the ice, chain combos and beat the clock in 18 moves.">
+<link rel="canonical" href="https://naufnetworks.com/studio/byte/">
+<meta property="og:title" content="BYTE.EXE: Match-3 Puzzle Game | Nauf Networks">
+<meta property="og:description" content="Crack the ice, chain combos and beat the clock in 18 moves.">
+<meta property="og:url" content="https://naufnetworks.com/studio/byte/">
+<meta property="og:image" content="https://naufnetworks.com/og.jpg">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"BYTE.EXE","url":"https://naufnetworks.com/studio/byte/","genre":"Puzzle","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","publisher":{"@type":"Organization","name":"Nauf Networks","url":"https://naufnetworks.com/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<style>
+:root{--m:#D800FF;--c:#05FFFF;--g:#777;--ok:#3dff8a;--bad:#ff3d6e;--line:#222;--cell:#0b0b0b}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;color:#fff;font-family:'Roboto Mono',monospace;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:16px 12px calc(16px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;touch-action:manipulation}
+a{color:#fff;text-decoration:none}
+.c2{color:var(--g)}
+.wrap{width:100%;max-width:560px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+header a:hover,header button:hover{color:var(--m)}
+.title{font-size:18px;font-weight:700;letter-spacing:.04em}
+.title .glitch{position:relative;display:inline-block}
+.title .glitch::before,.title .glitch::after{content:attr(data-t);position:absolute;left:0;top:0;opacity:.8;pointer-events:none}
+.title .glitch::before{color:var(--m);transform:translate(-1px,0);clip-path:inset(0 0 55% 0);animation:gl 3s infinite steps(1)}
+.title .glitch::after{color:var(--c);transform:translate(1px,0);clip-path:inset(50% 0 0 0);animation:gl 2.4s infinite steps(1) reverse}
+@keyframes gl{0%,92%{transform:translate(0,0)}94%{transform:translate(-2px,1px)}96%{transform:translate(2px,-1px)}}
+.tools{display:flex;gap:6px}
+.btn-i{background:none;border:1px solid var(--line);color:#fff;font:inherit;font-size:12px;padding:4px 10px;cursor:pointer;border-radius:0}
+.btn-i:focus-visible,.btn:focus-visible,.cell:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);margin-bottom:10px}
+.hud div{padding:8px 4px;text-align:center;border-right:1px solid var(--line)}
+.hud div:last-child{border-right:0}
+.hud .k{font-size:10px;color:var(--g);text-transform:uppercase;letter-spacing:.12em}
+.hud .v{font-size:20px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
+.hud .s{font-size:10px;color:var(--g)}
+.v.warn{color:var(--bad);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.bar{height:4px;background:#111;margin-bottom:12px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--m),var(--c));transition:width .3s}
+.stage{position:relative}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;touch-action:none}
+.cell{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--cell);border:1px solid var(--line);font-size:clamp(18px,5.2vw,28px);cursor:pointer;transition:transform .14s cubic-bezier(.34,1.56,.64,1),border-color .15s,background .15s;will-change:transform}
+@media (hover:hover){.cell:hover{border-color:#555}}
+.cell.sel{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 14px rgba(5,255,255,.45);transform:scale(1.08);z-index:2}
+.cell.hint{animation:hint 1s ease-in-out infinite}
+@keyframes hint{50%{transform:scale(1.12);border-color:var(--m)}}
+.cell.ice{background:linear-gradient(135deg,rgba(5,255,255,.22),rgba(5,255,255,.06));border-color:rgba(5,255,255,.6)}
+.cell.ice::after{content:'';position:absolute;inset:3px;border:1px dashed rgba(5,255,255,.55);pointer-events:none}
+.cell.sp-h,.cell.sp-v{border-color:var(--m);box-shadow:inset 0 0 10px rgba(216,0,255,.45)}
+.cell.sp-h::before,.cell.sp-v::before{position:absolute;bottom:0;left:3px;font-size:10px;color:var(--m);font-weight:700}
+.cell.sp-h::before{content:'<>'}
+.cell.sp-v::before{content:'^v'}
+.cell.sp-b{border-color:var(--m);background:radial-gradient(circle,rgba(216,0,255,.45),rgba(5,255,255,.15));animation:pulse 1.2s infinite alternate}
+@keyframes pulse{to{transform:scale(1.06)}}
+.cell.pop{animation:pop .26s forwards ease-in}
+@keyframes pop{50%{transform:scale(1.3);filter:brightness(2)}100%{transform:scale(0);opacity:0}}
+.cell.drop{animation:drop .28s ease-out}
+@keyframes drop{0%{transform:translateY(-60%);opacity:0}70%{transform:translateY(5%);opacity:1}100%{transform:none}}
+.cell.shake{animation:shake .24s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.float{position:absolute;pointer-events:none;font-weight:700;font-size:13px;color:var(--c);text-shadow:0 0 6px rgba(5,255,255,.6);animation:fl .8s ease-out forwards;z-index:5;transform:translate(-50%,-50%)}
+@keyframes fl{to{transform:translate(-50%,-160%);opacity:0}}
+.overlay{position:absolute;inset:-2px;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10;border:1px solid var(--line);overflow:auto}
+@media (max-width:420px){.overlay{justify-content:flex-start;padding:14px 12px}.overlay h2{font-size:18px}.overlay p,.overlay ul{margin-bottom:10px}}
+.overlay[hidden]{display:none}
+.overlay h2{font-size:22px;margin-bottom:8px}
+.overlay p{color:#ccc;max-width:340px;margin-bottom:14px;font-size:13px}
+.overlay ul{list-style:none;text-align:left;font-size:12px;color:#bbb;margin-bottom:18px;max-width:340px}
+.overlay li{padding:2px 0}
+.overlay li b{color:var(--c);font-weight:400}
+.btn{font:inherit;font-weight:700;font-size:14px;letter-spacing:.08em;color:#000;background:#fff;border:0;padding:12px 26px;cursor:pointer;position:relative;transition:transform .1s}
+.btn:hover{background:var(--c)}
+.btn:active{transform:scale(.96)}
+.btn.ghost{background:none;color:#fff;border:1px solid #444;margin-top:8px;font-weight:400}
+.btn.ghost:hover{border-color:var(--m);color:var(--m)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:16px;min-width:260px}
+.stats div{background:#000;padding:6px 10px}
+.stats .k{font-size:10px;color:var(--g);text-transform:uppercase}
+.stats .v{font-weight:700;font-size:16px}
+.foot{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:12px;color:var(--g);min-height:20px}
+#status{color:#ddd;text-align:right}
+#combo{color:var(--m);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.bottom{margin-top:18px;font-size:12px;color:var(--g);text-align:center}
+.bottom a:hover{color:var(--m)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="/" aria-label="Back to Nauf Networks home"><span class="c2">&lt;</span> HOME</a>
+    <h1 class="title"><span class="glitch" data-t="BYTE.EXE">BYTE.EXE</span></h1>
+    <div class="tools">
+      <button class="btn-i" id="pauseBtn" aria-label="Pause" disabled>II</button>
+      <button class="btn-i" id="soundBtn" aria-label="Mute sound" aria-pressed="false">SND:ON</button>
+    </div>
+  </header>
+
+  <div class="hud" role="group" aria-label="Game status">
+    <div><p class="k">Score</p><p class="v" id="score">0</p><p class="s">goal 2500</p></div>
+    <div><p class="k">Ice</p><p class="v" id="ice" style="color:var(--c)">12</p><p class="s">to crack</p></div>
+    <div><p class="k">Moves</p><p class="v" id="moves">18</p><p class="s">left</p></div>
+    <div><p class="k">Time</p><p class="v" id="time">75</p><p class="s">sec</p></div>
+  </div>
+  <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+
+  <div class="stage">
+    <div id="board" role="grid" aria-label="Game board, 8 by 8"></div>
+
+    <div class="overlay" id="startOv">
+      <h2><span class="c2">&lt;</span>EXTREME<span class="c2">/&gt;</span></h2>
+      <p>Score <b>2,500</b> and crack all <b style="color:var(--c)">12 ice tiles</b> within <b>18 moves</b> and <b>75 seconds</b>.</p>
+      <ul>
+        <li><b>swap</b>&nbsp; tap two neighbours, or swipe/drag</li>
+        <li><b>match 4</b> line blaster &lt;&gt; ^v</li>
+        <li><b>match 5</b> 🌈 clears one colour</li>
+        <li><b>keys</b>&nbsp; arrows move, space/enter select, P pause</li>
+      </ul>
+      <button class="btn" id="startBtn">RUN BYTE.EXE</button>
+      <p class="s c2" id="bestStart" style="margin:12px 0 0;font-size:11px"></p>
+    </div>
+
+    <div class="overlay" id="pauseOv" hidden>
+      <h2>PAUSED</h2>
+      <p>The clock is stopped.</p>
+      <button class="btn" id="resumeBtn">RESUME</button>
+      <button class="btn ghost" id="quitBtn">RESTART</button>
+    </div>
+
+    <div class="overlay" id="endOv" hidden>
+      <h2 id="endTitle">SYSTEM CRASH</h2>
+      <p id="endSub"></p>
+      <div class="stats">
+        <div><p class="k">Score</p><p class="v" id="eScore">0</p></div>
+        <div><p class="k">Best</p><p class="v" id="eBest">0</p></div>
+        <div><p class="k">Max combo</p><p class="v" id="eCombo">x1</p></div>
+      </div>
+      <button class="btn" id="retryBtn">RUN AGAIN</button>
+    </div>
+  </div>
+
+  <div class="foot"><span>COMBO <span id="combo">x1</span></span><span id="status" aria-live="polite">Tap two neighbouring tiles to swap</span></div>
+
+  <p class="bottom">A side project by <a href="/">Nauf Networks</a>. <a href="/studio/">Studio</a> · <a href="/ai-updates/">AI Updates</a></p>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const R=8,C=8,GOAL=2500,MOVES=18,TIME=75,ICE=12;
+const T=['💎','🍓','🍋','🍇','🔥','🍀'];
+const $=id=>document.getElementById(id);
+const boardEl=$('board'),els={score:$('score'),ice:$('ice'),moves:$('moves'),time:$('time'),bar:$('bar'),combo:$('combo'),status:$('status')};
+let g=[],cells=[],sel=null,cursor={r:0,c:0},busy=false,playing=false,paused=false;
+let score=0,moves=MOVES,time=TIME,ice=ICE,maxCombo=1,timer=null,hintTimer=null,sound=true,ac=null;
+const best=()=>{try{return +(localStorage.getItem('byteexe_best')||0)}catch(e){return 0}};
+const saveBest=v=>{try{localStorage.setItem('byteexe_best',v)}catch(e){}};
+
+/* ---------- audio (Web Audio, no library) ---------- */
+function beep(freq,dur=.08,type='square',vol=.05,when=0){
+  if(!sound)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    const t=ac.currentTime+when,o=ac.createOscillator(),v=ac.createGain();
+    o.type=type;o.frequency.setValueAtTime(freq,t);
+    v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(v).connect(ac.destination);o.start(t);o.stop(t+dur+.02);
+  }catch(e){}
+}
+const sfx={
+  sel:()=>beep(660,.04,'square',.03),
+  swap:()=>beep(330,.06,'triangle'),
+  bad:()=>{beep(140,.12,'sawtooth',.04);beep(110,.12,'sawtooth',.04,.06)},
+  match:k=>beep([523,587,659,784,880,1047][Math.min(k-1,5)],.1,'triangle',.06),
+  ice:()=>beep(1400,.05,'sine',.04),
+  win:()=>[523,659,784,1047].forEach((f,i)=>beep(f,.18,'triangle',.06,i*.1)),
+  lose:()=>[392,370,349].forEach((f,i)=>beep(f,.2,'sawtooth',.04,i*.14))
+};
+
+/* ---------- board ---------- */
+const rnd=()=>T[Math.random()*T.length|0];
+function build(){
+  g=[];
+  for(let r=0;r<R;r++){const row=[];for(let c=0;c<C;c++){let t;do t=rnd();while((c>1&&row[c-1].t===t&&row[c-2].t===t)||(r>1&&g[r-1][c].t===t&&g[r-2][c].t===t));row.push({t,ice:false,sp:null,nw:false})}g.push(row)}
+  let n=0;while(n<ICE){const r=2+(Math.random()*(R-2)|0),c=Math.random()*C|0;if(!g[r][c].ice){g[r][c].ice=true;n++}}
+  ice=ICE;
+  if(!findMove())build();
+}
+function makeCells(){
+  boardEl.innerHTML='';cells=[];
+  for(let r=0;r<R;r++){cells.push([]);for(let c=0;c<C;c++){
+    const d=document.createElement('div');d.className='cell';d.dataset.r=r;d.dataset.c=c;
+    d.setAttribute('role','gridcell');d.tabIndex=(r===0&&c===0)?0:-1;
+    boardEl.appendChild(d);cells[r].push(d);
+  }}
+}
+function paint(anim=false){
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const x=g[r][c],d=cells[r][c];
+    d.className='cell'+(x.ice?' ice':'')+(x.sp==='h'?' sp-h':x.sp==='v'?' sp-v':x.sp==='b'?' sp-b':'')+(sel&&sel.r===r&&sel.c===c?' sel':'');
+    if(anim&&x.nw){d.classList.add('drop');x.nw=false}
+    d.textContent=x.sp==='b'?'🌈':x.t;
+    d.setAttribute('aria-label',`row ${r+1} column ${c+1}: ${x.sp==='b'?'rainbow bomb':x.t}${x.ice?', iced':''}${x.sp==='h'||x.sp==='v'?', blaster':''}`);
+    d.setAttribute('aria-selected',sel&&sel.r===r&&sel.c===c?'true':'false');
+  }
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function floatText(r,c,txt,color){
+  const d=cells[r][c],b=boardEl.getBoundingClientRect(),e=d.getBoundingClientRect(),f=document.createElement('span');
+  f.className='float';f.textContent=txt;if(color)f.style.color=color;
+  f.style.left=(e.left-b.left+e.width/2)+'px';f.style.top=(e.top-b.top+e.height/2)+'px';
+  boardEl.parentElement.appendChild(f);setTimeout(()=>f.remove(),850);
+}
+
+/* ---------- input: tap, swipe/drag (pointer), keyboard ---------- */
+let down=null;
+boardEl.addEventListener('pointerdown',e=>{
+  const d=e.target.closest('.cell');if(!d||!canAct())return;
+  down={r:+d.dataset.r,c:+d.dataset.c,x:e.clientX,y:e.clientY,moved:false};
+  boardEl.setPointerCapture(e.pointerId);
+});
+boardEl.addEventListener('pointermove',e=>{
+  if(!down||down.moved)return;
+  const dx=e.clientX-down.x,dy=e.clientY-down.y,th=cells[0][0].offsetWidth*.4;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<th)return;
+  down.moved=true;
+  let r=down.r,c=down.c;if(Math.abs(dx)>Math.abs(dy))c+=dx>0?1:-1;else r+=dy>0?1:-1;
+  if(r>=0&&r<R&&c>=0&&c<C){sel=null;swap(down.r,down.c,r,c)}
+});
+boardEl.addEventListener('pointerup',()=>{if(down&&!down.moved)tap(down.r,down.c);down=null});
+boardEl.addEventListener('pointercancel',()=>down=null);
+boardEl.addEventListener('keydown',e=>{
+  if(!canAct())return;
+  const k=e.key,m={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[k];
+  if(m){e.preventDefault();moveCursor(cursor.r+m[0],cursor.c+m[1])}
+  else if(k===' '||k==='Enter'){e.preventDefault();tap(cursor.r,cursor.c)}
+  else if(k==='Escape'&&sel){sel=null;paint()}
+});
+function moveCursor(r,c){
+  if(r<0||r>=R||c<0||c>=C)return;
+  cells[cursor.r][cursor.c].tabIndex=-1;cursor={r,c};const d=cells[r][c];d.tabIndex=0;d.focus();
+}
+const canAct=()=>playing&&!paused&&!busy;
+function tap(r,c){
+  if(!canAct())return;
+  clearHint();
+  if(!sel){sel={r,c};sfx.sel();paint();return}
+  if(sel.r===r&&sel.c===c){sel=null;paint();return}
+  if(Math.abs(sel.r-r)+Math.abs(sel.c-c)===1){const s=sel;sel=null;swap(s.r,s.c,r,c)}
+  else{sel={r,c};sfx.sel();paint()}
+}
+
+/* ---------- core ---------- */
+function exch(a,b){const t=a.t,s=a.sp;a.t=b.t;a.sp=b.sp;b.t=t;b.sp=s}
+async function swap(r1,c1,r2,c2){
+  busy=true;clearHint();
+  const a=g[r1][c1],b=g[r2][c2];
+  exch(a,b);sfx.swap();paint();
+  if(a.sp==='b'||b.sp==='b'){
+    const bomb=a.sp==='b'?{r:r1,c:c1}:{r:r2,c:c2},target=a.sp==='b'?b.t:a.t;
+    moves--;hud();
+    await colourBomb(bomb.r,bomb.c,target);
+    await fall();await cascade(2);await settle();return;
+  }
+  const m=scan();
+  if(!m.cells.length){
+    sfx.bad();cells[r1][c1].classList.add('shake');cells[r2][c2].classList.add('shake');
+    await sleep(240);exch(a,b);paint();status('No match. Try another swap.');busy=false;armHint();return;
+  }
+  moves--;hud();
+  await cascade(1,m);await settle();
+}
+async function settle(){
+  if(!findMove()){shuffle();status('No moves left. Board reshuffled.')}
+  busy=false;
+  if(!checkEnd())armHint();
+}
+async function colourBomb(br,bc,target){
+  sfx.match(5);
+  const list=[{r:br,c:bc}];
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(g[r][c].t===target&&!(r===br&&c===bc))list.push({r,c});
+  list.forEach(({r,c})=>cells[r][c].classList.add('pop'));
+  const pts=list.length*60;score+=pts;
+  const broke=list.filter(({r,c})=>g[r][c].ice);broke.forEach(({r,c})=>g[r][c].ice=false);
+  if(broke.length){ice=Math.max(0,ice-broke.length);score+=broke.length*100;sfx.ice()}
+  floatText(br,bc,'+'+(pts+broke.length*100),'#D800FF');
+  status(`Rainbow bomb cleared ${list.length} tiles.`);hud();
+  await sleep(280);
+  list.forEach(({r,c})=>{g[r][c].t=null;g[r][c].sp=null});
+}
+function scan(){
+  const set=new Set(),spawn=[];
+  for(let r=0;r<R;r++){let run=1;for(let c=1;c<=C;c++){
+    if(c<C&&g[r][c].t&&g[r][c].t===g[r][c-1].t)run++;
+    else{if(run>=3){const s=c-run;for(let k=s;k<c;k++)set.add(r*C+k);
+      if(run===4)spawn.push({r,c:s+1,t:g[r][s].t,sp:'h'});else if(run>=5)spawn.push({r,c:s+2,t:g[r][s].t,sp:'b'})}run=1}
+  }}
+  for(let c=0;c<C;c++){let run=1;for(let r=1;r<=R;r++){
+    if(r<R&&g[r][c].t&&g[r][c].t===g[r-1][c].t)run++;
+    else{if(run>=3){const s=r-run;for(let k=s;k<r;k++)set.add(k*C+c);
+      if(run===4)spawn.push({r:s+1,c,t:g[s][c].t,sp:'v'});else if(run>=5)spawn.push({r:s+2,c,t:g[s][c].t,sp:'b'})}run=1}
+  }}
+  const q=[...set],done=new Set();
+  while(q.length){const k=q.shift();if(done.has(k))continue;done.add(k);const r=k/C|0,c=k%C,sp=g[r][c].sp;
+    if(sp==='h')for(let x=0;x<C;x++){const n=r*C+x;if(!set.has(n)){set.add(n);q.push(n)}}
+    if(sp==='v')for(let y=0;y<R;y++){const n=y*C+c;if(!set.has(n)){set.add(n);q.push(n)}}
+  }
+  return{cells:[...set].map(k=>({r:k/C|0,c:k%C})),spawn};
+}
+async function cascade(combo,pre){
+  const m=pre||scan();
+  if(!m.cells.length){els.combo.textContent='x1';return}
+  maxCombo=Math.max(maxCombo,combo);
+  sfx.match(combo);els.combo.textContent='x'+combo;
+  m.cells.forEach(({r,c})=>cells[r][c].classList.add('pop'));
+  const gained=m.cells.length*40*combo;score+=gained;
+  const broke=m.cells.filter(({r,c})=>g[r][c].ice);broke.forEach(({r,c})=>g[r][c].ice=false);
+  if(broke.length){ice=Math.max(0,ice-broke.length);score+=broke.length*100;sfx.ice();broke.forEach(({r,c})=>floatText(r,c,'ICE +100','#05FFFF'))}
+  const mid=m.cells[m.cells.length>>1];floatText(mid.r,mid.c,'+'+gained+(combo>1?' x'+combo:''));
+  status(m.spawn.length?'Special tile created.':combo>1?`${combo}x cascade!`:`+${gained} pts`);
+  hud();
+  await sleep(260);
+  m.cells.forEach(({r,c})=>{g[r][c].t=null;g[r][c].sp=null});
+  m.spawn.forEach(s=>{g[s.r][s.c].t=s.t;g[s.r][s.c].sp=s.sp});
+  await fall();
+  await cascade(combo+1);
+}
+async function fall(){
+  for(let c=0;c<C;c++){let w=R-1;
+    for(let r=R-1;r>=0;r--)if(g[r][c].t!==null){if(w!==r){g[w][c].t=g[r][c].t;g[w][c].sp=g[r][c].sp;g[w][c].nw=true;g[r][c].t=null;g[r][c].sp=null}w--}
+    for(let r=w;r>=0;r--){g[r][c].t=rnd();g[r][c].sp=null;g[r][c].nw=true}
+  }
+  paint(true);await sleep(260);
+}
+function findMove(){
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    if(g[r][c].sp==='b')return[{r,c},{r:r,c:c<C-1?c+1:c-1}];
+    for(const[dr,dc]of[[0,1],[1,0]]){const nr=r+dr,nc=c+dc;if(nr>=R||nc>=C)continue;
+      const a=g[r][c],b=g[nr][nc],t=a.t;a.t=b.t;b.t=t;const ok=scan().cells.length>0;b.t=a.t;a.t=t;
+      if(ok)return[{r,c},{r:nr,c:nc}];
+    }
+  }
+  return null;
+}
+function shuffle(){
+  let n=0;
+  do{for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(g[r][c].sp!=='b'){g[r][c].t=rnd();g[r][c].nw=true}n++}
+  while((scan().cells.length||!findMove())&&n<50);
+  paint(true);
+}
+function clearHint(){clearTimeout(hintTimer);document.querySelectorAll('.cell.hint').forEach(d=>d.classList.remove('hint'))}
+function armHint(){clearHint();hintTimer=setTimeout(()=>{if(!canAct())return;const m=findMove();if(m)m.forEach(({r,c})=>cells[r][c].classList.add('hint'))},6000)}
+
+/* ---------- HUD / lifecycle ---------- */
+function status(t){els.status.textContent=t}
+function hud(){
+  els.score.textContent=score;els.ice.textContent=ice;els.moves.textContent=moves;els.time.textContent=time;
+  els.bar.style.width=Math.min(100,score/GOAL*100)+'%';
+  els.moves.classList.toggle('warn',moves<=5);els.time.classList.toggle('warn',time<=10);
+}
+function checkEnd(){
+  if(!playing)return true;
+  if(score>=GOAL&&ice===0){end(true);return true}
+  if(moves<=0||time<=0){end(false);return true}
+  return false;
+}
+function start(){
+  score=0;moves=MOVES;time=TIME;maxCombo=1;sel=null;busy=false;paused=false;playing=true;
+  build();paint();hud();
+  $('startOv').hidden=true;$('endOv').hidden=true;$('pauseOv').hidden=true;
+  $('pauseBtn').disabled=false;
+  status('Crack all 12 ice tiles and hit 2,500.');
+  clearInterval(timer);
+  timer=setInterval(()=>{if(!playing||paused)return;time--;hud();if(time<=0&&!busy)checkEnd()},1000);
+  moveCursor(0,0);armHint();
+}
+function end(win){
+  playing=false;clearInterval(timer);clearHint();$('pauseBtn').disabled=true;
+  const b=Math.max(best(),score);saveBest(b);
+  $('endTitle').innerHTML=win?'<span style="color:var(--ok)">ACCESS GRANTED</span>':'<span style="color:var(--bad)">SYSTEM CRASH</span>';
+  $('endSub').textContent=win?`You beat Extreme mode with ${moves} moves and ${time}s to spare.`:(time<=0?'Out of time.':'Out of moves.')+` Score ${score}/${GOAL}, ice left ${ice}.`;
+  $('eScore').textContent=score;$('eBest').textContent=b;$('eCombo').textContent='x'+maxCombo;
+  win?sfx.win():sfx.lose();
+  $('endOv').hidden=false;$('retryBtn').focus();
+}
+function pause(on){
+  if(!playing)return;paused=on;$('pauseOv').hidden=!on;$('pauseBtn').textContent=on?'▶':'II';
+  $('pauseBtn').setAttribute('aria-label',on?'Resume':'Pause');
+  if(on){clearHint();$('resumeBtn').focus()}else{moveCursor(cursor.r,cursor.c);armHint()}
+}
+$('startBtn').onclick=start;$('retryBtn').onclick=start;
+$('pauseBtn').onclick=()=>pause(!paused);$('resumeBtn').onclick=()=>pause(false);
+$('quitBtn').onclick=start;
+$('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent=sound?'SND:ON':'SND:OFF';$('soundBtn').setAttribute('aria-pressed',String(!sound));$('soundBtn').setAttribute('aria-label',sound?'Mute sound':'Unmute sound')};
+document.addEventListener('keydown',e=>{if((e.key==='p'||e.key==='P')&&playing)pause(!paused)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing&&!paused)pause(true)});
+
+makeCells();build();paint();hud();
+const b0=best();if(b0)$('bestStart').textContent='BEST: '+b0;
+})();
+</script>
+</body>
+</html>
