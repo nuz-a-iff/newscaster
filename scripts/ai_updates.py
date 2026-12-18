@@ -5,13 +5,13 @@ briefing from the top stories. Writes site/ai-updates/index.html, a dated archiv
 and updates site/sitemap.xml. Needs APITUBE_API_KEY and GEMINI_API_KEY in the environment.
 Standard library only.
 """
-import datetime as dt, html, json, os, re, sys, urllib.parse, urllib.request
+import datetime as dt, html, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE_DIR = os.path.join(ROOT, 'site')
 OUT_DIR = os.path.join(SITE_DIR, 'ai-updates')
 SITE = 'https://naufnetworks.com'
-MODEL = 'gemini-2.5-flash'
+MODEL = os.environ.get('GEMINI_MODEL') or 'gemini-2.5-flash'
 E = lambda s: html.escape(str(s), quote=True)
 
 
@@ -35,6 +35,37 @@ def fetch_news(key, today):
                         'text': (a.get('description') or a.get('body') or '')[:1500]})
     return [s for s in stories if s['url'].startswith('http')]
 
+API = 'https://generativelanguage.googleapis.com/v1beta/'
+
+
+def flash_models(key):
+    """Flash models this key can call, newest names first."""
+    d = get_json(API + 'models?pageSize=200', {'x-goog-api-key': key})
+    names = [m['name'].split('/', 1)[1] for m in d.get('models', [])
+             if 'generateContent' in m.get('supportedGenerationMethods', []) and 'flash' in m['name']
+             and not any(x in m['name'] for x in ('lite', 'image', 'tts', 'audio', 'live', 'thinking', 'exp'))]
+    return sorted(names, reverse=True)
+
+
+def gemini(key, body):
+    """Calls MODEL; if Google no longer serves it (404), uses the newest Flash model the key can see."""
+    tried = []
+    for model in [MODEL, 'gemini-flash-latest']:
+        try:
+            print('Gemini model:', model)
+            return get_json(API + 'models/%s:generateContent' % model, {'x-goog-api-key': key}, body)
+        except urllib.error.HTTPError as e:
+            print('Gemini %s -> HTTP %s: %s' % (model, e.code, e.read().decode('utf-8', 'replace')[:500]))
+            if e.code != 404:
+                raise
+            tried.append(model)
+    for model in flash_models(key):
+        if model in tried:
+            continue
+        print('Gemini model (fallback):', model)
+        return get_json(API + 'models/%s:generateContent' % model, {'x-goog-api-key': key}, body)
+    raise SystemExit('No Gemini Flash model available for this key.')
+
 
 PROMPT = """You are the editor of a daily AI news briefing for naufnetworks.com.
 Write an ORIGINAL briefing from the stories below. Do not copy sentences from them; summarize in your own words.
@@ -54,8 +85,7 @@ def write_briefing(key, stories):
     listing = '\n\n'.join('[%d] %s (%s)\n%s' % (i + 1, s['title'], s['source'], s['text']) for i, s in enumerate(stories))
     body = {'contents': [{'parts': [{'text': PROMPT + listing}]}],
             'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.4}}
-    d = get_json('https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent' % MODEL,
-                 {'x-goog-api-key': key}, body)
+    d = gemini(key, body)
     text = d['candidates'][0]['content']['parts'][0]['text']
     b = json.loads(text)
     items = []
