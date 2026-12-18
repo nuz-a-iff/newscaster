@@ -1,0 +1,35 @@
+name: Daily AI updates
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # every day at 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ai-updates
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Write today's briefing
+        env:
+          APITUBE_API_KEY: ${{ secrets.APITUBE_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/ai_updates.py
+      - name: Commit and push (Amplify deploys on push)
+        run: |
+          git config user.name "ai-updates-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/ai-updates site/sitemap.xml
+          git diff --cached --quiet && echo "No changes" && exit 0
+          git commit -m "AI updates: $(date -u +%F)"
+          git push
