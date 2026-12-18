@@ -11,14 +11,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE_DIR = os.path.join(ROOT, 'site')
 OUT_DIR = os.path.join(SITE_DIR, 'ai-updates')
 SITE = 'https://naufnetworks.com'
-MODEL = os.environ.get('GEMINI_MODEL') or 'gemini-2.5-flash'
+MODEL = os.environ.get('GEMINI_MODEL') or 'gemini-3.5-flash-lite'
 E = lambda s: html.escape(str(s), quote=True)
 
 
 def get_json(url, headers=None, data=None):
     req = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None,
                                  headers={'Content-Type': 'application/json', 'User-Agent': 'ai-updates-bot', **(headers or {})})
-    with urllib.request.urlopen(req, timeout=90) as r:
+    with urllib.request.urlopen(req, timeout=240) as r:
         return json.load(r)
 
 
@@ -54,6 +54,10 @@ def gemini(key, body):
         try:
             print('Gemini model:', model)
             return get_json(API + 'models/%s:generateContent' % model, {'x-goog-api-key': key}, body)
+        except TimeoutError:
+            print('Gemini %s -> timed out' % model)
+            tried.append(model)
+            continue
         except urllib.error.HTTPError as e:
             print('Gemini %s -> HTTP %s: %s' % (model, e.code, e.read().decode('utf-8', 'replace')[:500]))
             if e.code != 404:
