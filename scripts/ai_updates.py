@@ -148,7 +148,7 @@ def page(b, day, url, archive):
 
 
 def update_sitemap(days):
-    urls = [SITE + '/', SITE + '/ai-updates/'] + ['%s/ai-updates/%s/' % (SITE, d) for d in days]
+    urls = [SITE + '/', SITE + '/studio/byte/', SITE + '/ai-updates/'] + ['%s/ai-updates/%s/' % (SITE, d) for d in days]
     open(os.path.join(SITE_DIR, 'sitemap.xml'), 'w', encoding='utf-8', newline='\n').write(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         ''.join('  <url><loc>%s</loc></url>\n' % u for u in urls) + '</urlset>\n')
